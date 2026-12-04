@@ -141,7 +141,10 @@ function ResourceList() {
             onClick={(e) => open({ type: r.type, id: r.id }, wantsNewTab(e))}
             onAuxClick={(e) => e.button === 1 && open({ type: r.type, id: r.id }, true)}
           >
-            <div className="title">{titleOf(config, r)}</div>
+            <div className="title-row">
+              <span className="title">{titleOf(config, r)}</span>
+              <span className="id">{r.id}</span>
+            </div>
             {summary.map((k) =>
               r.attributes?.[k] === undefined || r.attributes?.[k] === null ? null : (
                 <div key={k} className="summary"><Value value={r.attributes[k]} /></div>
