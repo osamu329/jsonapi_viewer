@@ -1,6 +1,6 @@
 // gendata は件数の多いテスト用レスポンスファイルを出力する。
 //
-//	go run ./tools/gendata -n 2000 -o testdata/big-users.json
+//	go run ./tools/gendata -n 2000 -o testdata/big.json
 //
 // Windows PowerShell 5.1 のリダイレクト（>）は UTF-16 で書き出すため、-o で直接ファイルに書く。
 package main
@@ -14,7 +14,7 @@ import (
 
 func main() {
 	n := flag.Int("n", 2000, "件数")
-	typ := flag.String("type", "users", "type 名")
+	typ := flag.String("type", "bulk", "type 名（サンプルの users と id が衝突しないよう既定は bulk）")
 	out := flag.String("o", "", "出力ファイル（省略時は標準出力）")
 	flag.Parse()
 
