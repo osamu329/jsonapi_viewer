@@ -399,6 +399,69 @@ function ResourceList() {
   )
 }
 
+// タブバー右端の「×▾」。すべてのタブ、または表示中のリソースの type ごとにまとめて閉じる。
+function CloseTabsMenu() {
+  const tabs = useView((s) => s.tabs)
+  const closeType = useView((s) => s.closeType)
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  // メニューの外をクリックするか Esc で閉じる。
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  // タブに出ている type と、その件数（タブに出ている順）。
+  const counts = new Map<string, number>()
+  for (const t of tabs) {
+    const type = current(t)?.type
+    if (type) counts.set(type, (counts.get(type) ?? 0) + 1)
+  }
+  const pick = (type: string | null) => {
+    closeType(type)
+    setOpen(false)
+  }
+
+  return (
+    <div className="close-tabs" ref={ref}>
+      <button
+        className={open ? 'active' : undefined}
+        disabled={tabs.length === 0}
+        onClick={() => setOpen(!open)}
+        title="タブをまとめて閉じる"
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        ×<span className="caret">▾</span>
+      </button>
+      {open && (
+        <div className="close-tabs-menu" role="menu">
+          <button role="menuitem" onClick={() => pick(null)}>
+            すべて閉じる<span className="count">{tabs.length}</span>
+          </button>
+          <div className="sep" />
+          {[...counts].map(([type, n]) => (
+            <button key={type} role="menuitem" onClick={() => pick(type)}>
+              <span><span className="type-name">{type}</span> を閉じる</span>
+              <span className="count">{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function Workspace() {
   const tabs = useView((s) => s.tabs)
   const activeId = useView((s) => s.activeId)
@@ -411,28 +474,31 @@ function Workspace() {
       <div className="tabbar">
         <button disabled={!tab || tab.pos === 0} onClick={back} title="戻る">←</button>
         <button disabled={!tab || tab.pos >= tab.history.length - 1} onClick={forward} title="進む">→</button>
-        {tabs.map((t) => {
-          const c = current(t)
-          return (
-            <div
-              key={t.id}
-              className={'tab' + (t.id === activeId ? ' active' : '')}
-              onClick={() => activate(t.id)}
-              onAuxClick={(e) => e.button === 1 && close(t.id)}
-            >
-              {c && <TabLabel target={c} />}
-              <button
-                className="close"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  close(t.id)
-                }}
+        <div className="tabs">
+          {tabs.map((t) => {
+            const c = current(t)
+            return (
+              <div
+                key={t.id}
+                className={'tab' + (t.id === activeId ? ' active' : '')}
+                onClick={() => activate(t.id)}
+                onAuxClick={(e) => e.button === 1 && close(t.id)}
               >
-                ×
-              </button>
-            </div>
-          )
-        })}
+                {c && <TabLabel target={c} />}
+                <button
+                  className="close"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    close(t.id)
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            )
+          })}
+        </div>
+        <CloseTabsMenu />
       </div>
       {tab && cur ? (
         <div className="panes">

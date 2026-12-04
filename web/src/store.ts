@@ -21,6 +21,7 @@ type ViewState = {
   open: (ref: Ref, newTab?: boolean) => void
   activate: (id: string) => void
   close: (id: string) => void
+  closeType: (type: string | null) => void
   back: () => void
   forward: () => void
   setSide: (ref: Ref | null) => void
@@ -80,6 +81,17 @@ export const useView = create<ViewState>()(
             const tabs = s.tabs.filter((t) => t.id !== id)
             const activeId = s.activeId === id ? (tabs[Math.min(i, tabs.length - 1)]?.id ?? null) : s.activeId
             return { tabs, activeId }
+          }),
+        // 表示中のリソースが type のタブをまとめて閉じる。type が null ならすべて閉じる。
+        // アクティブなタブが閉じたら、その位置に近い残りのタブをアクティブにする。
+        closeType: (type) =>
+          set((s) => {
+            const keep = (t: Tab) => type !== null && current(t)?.type !== type
+            const tabs = s.tabs.filter(keep)
+            if (tabs.some((t) => t.id === s.activeId)) return { tabs }
+            const i = s.tabs.findIndex((t) => t.id === s.activeId)
+            const next = s.tabs.slice(i + 1).find(keep) ?? s.tabs.slice(0, Math.max(i, 0)).reverse().find(keep)
+            return { tabs, activeId: next?.id ?? null }
           }),
         back: () => updateActive((t) => (t.pos > 0 ? { ...t, pos: t.pos - 1, side: null } : t)),
         forward: () => updateActive((t) => (t.pos < t.history.length - 1 ? { ...t, pos: t.pos + 1, side: null } : t)),
