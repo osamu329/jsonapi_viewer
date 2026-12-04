@@ -29,10 +29,13 @@ pre.json { margin: 0; font-size: 12px; white-space: pre-wrap; }
 .app { display: grid; grid-template-columns: 36px 280px 1fr; height: 100vh; }
 
 /* 縦タブと引き出し */
-.strip { position: relative; background: #2b2d33; display: flex; flex-direction: column; gap: 2px; padding-top: 8px; }
-.vtab { writing-mode: vertical-rl; border: 0; border-bottom: 1px solid #3a3d45; background: transparent; color: #c9cad1; padding: 12px 8px; border-left: 3px solid transparent; }
-.vtab.current { color: #fff; border-left-color: var(--accent); }
-.vtab.open { background: #40434c; color: #fff; }
+/* 本のインデックスタブに見立てる。画面の左端に貼り付け、右（コンテンツ側）に飛び出す向きにする。
+   飛び出す側だけ角を丸め、今の type が属するタブは白くして一段長く飛び出させる。 */
+.strip { position: relative; background: #e6e6eb; border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-top: 12px; }
+.vtab { writing-mode: vertical-rl; width: 27px; padding: 14px 0; border: 1px solid rgba(0,0,0,.14); border-left: 0; border-radius: 0 8px 8px 0; background: var(--tab); color: #3a3a42; font-size: 12px; letter-spacing: .1em; box-shadow: 1px 1px 2px rgba(0,0,0,.08); transition: width .12s; }
+.vtab:hover { width: 30px; }
+.vtab.open { width: 32px; }
+.vtab.current { width: 34px; background: var(--panel); border-right: 4px solid var(--tab); color: #1d1d22; font-weight: 600; box-shadow: 2px 1px 4px rgba(0,0,0,.12); }
 .drawer-backdrop { position: fixed; inset: 0 0 0 36px; z-index: 9; }
 .drawer { position: absolute; left: 36px; top: 0; bottom: 0; width: 260px; z-index: 10; background: var(--panel); border-right: 1px solid var(--border); box-shadow: 4px 0 12px rgba(0,0,0,.12); padding: 8px; overflow: auto; }
 .drawer h3 { margin: 8px 8px 8px; }

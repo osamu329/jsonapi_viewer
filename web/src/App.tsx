@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { CSSProperties, MouseEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Ref, Section } from './api'
@@ -67,6 +67,9 @@ function useHashSync(ready: boolean) {
 
 const NO_SECTIONS: Section[] = []
 
+// 縦タブの色。本のインデックスタブのように、セクションごとに順に色を変える。
+const TAB_COLORS = ['#f4d9a9', '#bfe1c8', '#c6d8f4', '#f2c6d0', '#dcd1f2']
+
 function TypeDrawer() {
   const config = useData((s) => s.config)
   const counts = useData((s) => s.types)
@@ -104,6 +107,7 @@ function TypeDrawer() {
           className={'vtab' + (openSection === i ? ' open' : '') + (selectedType && allTypes(sec).includes(selectedType) ? ' current' : '')}
           onClick={() => setOpenSection(openSection === i ? null : i)}
           title={sec.title}
+          style={{ '--tab': TAB_COLORS[i % TAB_COLORS.length] } as CSSProperties}
         >
           {sec.short ?? sec.title}
         </button>
