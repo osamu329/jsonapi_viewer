@@ -1,4 +1,6 @@
 // リソースの詳細（attributes と relationships）。メインと参照先の両方で使う。
+import { useVirtualizer } from '@tanstack/react-virtual'
+import { useRef } from 'react'
 import type { MouseEvent } from 'react'
 import type { FieldKind, Ref, Relationship, Resource } from './api'
 import { labelOf, refKey, sameRef, titleOf, typeDef, useData, useResource } from './api'
@@ -90,30 +92,75 @@ function RelationshipView({ owner, name, rel, selected, onSelectRef }: { owner: 
         <span className="count">{note}</span>
       </button>
       {!collapsed && refs.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>type/id</th>
-              <th>名前</th>
-              {summary.map((k) => <th key={k}><FieldName type={refs[0].type} kind="attributes" name={k} /></th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {refs.map((ref) => (
-              <RefRow key={refKey(ref)} target={ref} summary={summary} selected={sameRef(ref, selected)} onClick={(e) => onSelectRef(ref, e)} />
-            ))}
-          </tbody>
-        </table>
+        <RefTable refs={refs} summary={summary} selected={selected} onSelectRef={onSelectRef} />
       )}
     </div>
   )
 }
 
-function RefRow({ target, summary, selected, onClick }: { target: Ref; summary: string[]; selected: boolean; onClick: (e: MouseEvent) => void }) {
+// 参照先の表。高さを抑えたペインの中でスクロールし、見えている行だけを描画する。
+// 行の上下は空の行で埋めて、スクロール量を全件分に保つ。
+function RefTable({ refs, summary, selected, onSelectRef }: { refs: Ref[]; summary: string[] } & Omit<Props, 'target'>) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const virtualizer = useVirtualizer({
+    count: refs.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 27,
+    overscan: 10,
+    getItemKey: (i) => refKey(refs[i]),
+  })
+  const items = virtualizer.getVirtualItems()
+  const padTop = items.length > 0 ? items[0].start : 0
+  const padBottom = items.length > 0 ? virtualizer.getTotalSize() - items[items.length - 1].end : 0
+  const cols = 2 + summary.length
+
+  return (
+    <div className="rel-scroll" ref={scrollRef}>
+      <table>
+        <thead>
+          <tr>
+            <th>type/id</th>
+            <th>名前</th>
+            {summary.map((k) => <th key={k}><FieldName type={refs[0].type} kind="attributes" name={k} /></th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {padTop > 0 && <tr className="pad" style={{ height: padTop }}><td colSpan={cols} /></tr>}
+          {items.map((v) => {
+            const ref = refs[v.index]
+            return (
+              <RefRow
+                key={v.key}
+                index={v.index}
+                measure={virtualizer.measureElement}
+                target={ref}
+                summary={summary}
+                selected={sameRef(ref, selected)}
+                onClick={(e) => onSelectRef(ref, e)}
+              />
+            )
+          })}
+          {padBottom > 0 && <tr className="pad" style={{ height: padBottom }}><td colSpan={cols} /></tr>}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+type RefRowProps = {
+  index: number
+  measure: (el: Element | null) => void
+  target: Ref
+  summary: string[]
+  selected: boolean
+  onClick: (e: MouseEvent) => void
+}
+
+function RefRow({ index, measure, target, summary, selected, onClick }: RefRowProps) {
   const lookup = useResource(target)
   const attrs = lookup.status === 'ok' ? lookup.resource.attributes ?? {} : {}
   return (
-    <tr className={selected ? 'selected' : undefined} onClick={onClick}>
+    <tr ref={measure} data-index={index} className={selected ? 'selected' : undefined} onClick={onClick}>
       <td className="ref-id">{target.type}/{target.id}</td>
       <td><RefTitle target={target} /></td>
       {summary.map((k) => (
