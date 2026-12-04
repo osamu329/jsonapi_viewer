@@ -36,4 +36,4 @@ go.work.sum
 # Go binary / build output
 /bin/
 /viewer.yaml
-/testdata/big-*.json
+/testdata/big*.json
