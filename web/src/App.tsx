@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react'
+import type { CSSProperties, MouseEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Ref, Section } from './api'
@@ -18,6 +18,7 @@ export default function App() {
     init().catch((e: unknown) => setError(String(e)))
   }, [init])
   useHashSync(config !== null)
+  useDocumentTitle()
 
   if (error) return <div className="empty">API に接続できません: {error}</div>
   if (!config) return <div className="empty">読み込み中…</div>
@@ -30,42 +31,88 @@ export default function App() {
   )
 }
 
-// URL の #/type/id を読む。形が違えば null。
-function refFromHash(): Ref | null {
-  const m = location.hash.match(/^#\/([^/]+)\/(.+)$/)
-  return m ? { type: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]) } : null
+// ブラウザのタブの文字列を、開いているリソースに合わせる。type:name（例：bulk:bulk1）、名前が無ければ type:id。
+const APP_TITLE = 'JSON:API Viewer'
+
+function useDocumentTitle() {
+  const config = useData((s) => s.config)
+  const cur = useView((s) => current(s.tabs.find((t) => t.id === s.activeId)))
+  const lookup = useResource(cur ?? null)
+  const name = lookup.status === 'ok' ? titleOf(config, lookup.resource) : null
+  useEffect(() => {
+    if (!cur) {
+      document.title = APP_TITLE
+      return
+    }
+    document.title = `${cur.type}:${name ?? cur.id}`
+  }, [cur, name])
 }
 
-// アクティブなタブのリソースを URL の #/type/id に反映する。
-// 起動時と、アドレスバーでハッシュを書き換えたとき（hashchange）は、URL のリソースを今のタブに開く。
+// URL のハッシュ。#/type/id がメイン、?side=type/id が参照先ペインのリソース。
+// type と id はそれぞれ encodeURIComponent するので、/ や ? を含んでいても区切りと混ざらない。
+const encRef = (r: Ref) => `${encodeURIComponent(r.type)}/${encodeURIComponent(r.id)}`
+
+function decRef(s: string): Ref | null {
+  const i = s.indexOf('/')
+  if (i <= 0 || i === s.length - 1) return null
+  return { type: decodeURIComponent(s.slice(0, i)), id: decodeURIComponent(s.slice(i + 1)) }
+}
+
+function hashOf(main: Ref | null | undefined, side?: Ref | null): string {
+  if (!main) return ''
+  return `#/${encRef(main)}` + (side ? `?side=${encRef(side)}` : '')
+}
+
+function parseHash(): { main: Ref; side: Ref | null } | null {
+  const h = location.hash
+  if (!h.startsWith('#/')) return null
+  const q = h.indexOf('?')
+  const main = decRef(h.slice(2, q < 0 ? undefined : q))
+  if (!main) return null
+  const side = q < 0 ? null : new URLSearchParams(h.slice(q + 1)).get('side')
+  return { main, side: side ? decRef(side) : null }
+}
+
+// アクティブなタブのリソース（と参照先ペインのリソース）を URL のハッシュに反映する。
+// 起動時は URL のリソースを新しいタブに、アドレスバーでハッシュを書き換えたとき（hashchange）は今のタブに開く。
 // 自分で書き換える replaceState では hashchange は起きない。
 function useHashSync(ready: boolean) {
-  const cur = useView((s) => current(s.tabs.find((t) => t.id === s.activeId)))
+  const tab = useView((s) => s.tabs.find((t) => t.id === s.activeId))
+  const cur = current(tab)
+  const side = tab?.side ?? null
   const open = useView((s) => s.open)
+  const setSide = useView((s) => s.setSide)
   const restored = useRef(false)
   useEffect(() => {
     if (!ready) return
-    const follow = () => {
-      const ref = refFromHash()
+    // 起動時（リンクからブラウザの別タブで開いたときなど）は、既存のタブを書き換えないよう新しいタブに開く。
+    const follow = (newTab: boolean) => {
+      const h = parseHash()
+      if (!h) return
       const now = useView.getState()
       const active = current(now.tabs.find((t) => t.id === now.activeId))
-      if (ref && (!active || refKey(active) !== refKey(ref))) open(ref)
+      if (!active || refKey(active) !== refKey(h.main)) open(h.main, newTab)
+      setSide(h.side)
     }
     if (!restored.current) {
       restored.current = true
-      follow()
+      follow(true)
     }
-    window.addEventListener('hashchange', follow)
-    return () => window.removeEventListener('hashchange', follow)
-  }, [ready, open])
+    const onHashChange = () => follow(false)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [ready, open, setSide])
   useEffect(() => {
     if (!restored.current) return
-    const hash = cur ? `#/${encodeURIComponent(cur.type)}/${encodeURIComponent(cur.id)}` : ''
+    const hash = hashOf(cur, side)
     if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname)
-  }, [cur])
+  }, [cur, side])
 }
 
 const NO_SECTIONS: Section[] = []
+
+// 縦タブの色。本のインデックスタブのように、セクションごとに順に色を変える。
+const TAB_COLORS = ['#f4d9a9', '#bfe1c8', '#c6d8f4', '#f2c6d0', '#dcd1f2']
 
 function TypeDrawer() {
   const config = useData((s) => s.config)
@@ -104,6 +151,7 @@ function TypeDrawer() {
           className={'vtab' + (openSection === i ? ' open' : '') + (selectedType && allTypes(sec).includes(selectedType) ? ' current' : '')}
           onClick={() => setOpenSection(openSection === i ? null : i)}
           title={sec.title}
+          style={{ '--tab': TAB_COLORS[i % TAB_COLORS.length] } as CSSProperties}
         >
           {sec.short ?? sec.title}
         </button>
@@ -127,6 +175,90 @@ function TypeDrawer() {
   )
 }
 
+type Haystack = { all: string; id: string; name: string; nameRaw: string }
+
+// 絞り込みの書式。name:xxx は名前（一覧のタイトル）の部分一致、name:/re/ は名前の正規表現、
+// id:123 は id の先頭一致、接頭辞が無ければ id と attributes 全体の部分一致。大文字小文字は区別しない。
+// 空なら match は null（絞り込まない）。正規表現が不正なら error を返し、絞り込まない。
+type Matcher = { match: ((h: Haystack) => boolean) | null; error?: string }
+
+function matcher(filter: string): Matcher {
+  const m = filter.trim().match(/^(name|id):\s*(.*)$/i)
+  const key = m ? m[1].toLowerCase() : null
+  const raw = (m ? m[2] : filter).trim()
+  if (!raw) return { match: null }
+  if (key === 'name' && raw.startsWith('/')) {
+    // 閉じの / は省略できる（入力途中でも絞り込めるように）。
+    const body = raw.length > 1 && raw.endsWith('/') ? raw.slice(1, -1) : raw.slice(1)
+    if (!body) return { match: null }
+    try {
+      const re = new RegExp(body, 'i')
+      return { match: (h) => re.test(h.nameRaw) }
+    } catch (e) {
+      return { match: null, error: e instanceof Error ? e.message : String(e) }
+    }
+  }
+  const q = raw.toLowerCase()
+  if (key === 'name') return { match: (h) => h.name.includes(q) }
+  if (key === 'id') return { match: (h) => h.id.startsWith(q) }
+  return { match: (h) => h.all.includes(q) }
+}
+
+// 絞り込みの書式の説明。例をクリックすると入力欄に入る。
+const FILTER_HELP: { syntax: string; desc: string; example: string }[] = [
+  { syntax: 'xxx', desc: 'id と attributes 全体の部分一致', example: 'テスト 15' },
+  { syntax: 'name:xxx', desc: '名前（一覧のタイトル）の部分一致', example: 'name:bulk19' },
+  { syntax: 'name:/re/', desc: '名前の正規表現。閉じの / は省略できる', example: 'name:/^bulk1\\d$/' },
+  { syntax: 'id:123', desc: 'id の先頭一致', example: 'id:12' },
+]
+
+function FilterHelp({ onPick, onClose }: { onPick: (q: string) => void; onClose: () => void }) {
+  return (
+    <div className="filter-help" role="tooltip">
+      <div className="filter-help-body">
+        <div className="filter-help-head">
+          <strong>絞り込みの書式</strong>
+          <button onClick={onClose} aria-label="閉じる">×</button>
+        </div>
+        <dl>
+          {FILTER_HELP.map((h) => (
+            <div key={h.syntax}>
+              <dt><code>{h.syntax}</code></dt>
+              <dd>
+                {h.desc}
+                <br />
+                例：<button className="example" onClick={() => onPick(h.example)}><code>{h.example}</code></button>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p>大文字と小文字は区別しません。</p>
+      </div>
+    </div>
+  )
+}
+
+// ブラウザの別タブで開くリンク（□に↗のアイコン）。行のクリック（今のタブで開く）には伝えない。
+function OpenInBrowserTab({ target }: { target: Ref }) {
+  const stop = (e: MouseEvent) => e.stopPropagation()
+  return (
+    <a
+      className="open-external"
+      href={hashOf(target)}
+      target="_blank"
+      rel="noopener"
+      title="ブラウザの別タブで開く"
+      aria-label={`${target.type}/${target.id} をブラウザの別タブで開く`}
+      onClick={stop}
+      onAuxClick={stop}
+    >
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+        <path d="M9 2h5v5M14 2 7.5 8.5M12 9.5V13a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </a>
+  )
+}
+
 function ResourceList() {
   const config = useData((s) => s.config)
   const meta = useData((s) => s.meta)
@@ -136,18 +268,28 @@ function ResourceList() {
   const list = useTypeList(type)
   const [filter, setFilter] = useState('')
   const [showMeta, setShowMeta] = useState(false)
+  const [pinHelp, setPinHelp] = useState(false)
+  const [hoverHelp, setHoverHelp] = useState(false)
   const summary = type ? typeDef(config, type).summary : []
 
   // 絞り込み用の文字列は一覧ごとに1回だけ作る。
   const haystack = useMemo(
-    () => (Array.isArray(list) ? list.map((r) => JSON.stringify([r.id, r.attributes]).toLowerCase()) : []),
-    [list],
+    () =>
+      Array.isArray(list)
+        ? list.map((r) => ({
+            all: JSON.stringify([r.id, r.attributes]).toLowerCase(),
+            id: r.id.toLowerCase(),
+            name: titleOf(config, r).toLowerCase(),
+            nameRaw: titleOf(config, r),
+          }))
+        : [],
+    [list, config],
   )
+  const { match, error: filterError } = useMemo(() => matcher(filter), [filter])
   const items = useMemo(() => {
     if (!Array.isArray(list)) return []
-    const q = filter.toLowerCase()
-    return q ? list.filter((_, i) => haystack[i].includes(q)) : list
-  }, [list, haystack, filter])
+    return match ? list.filter((_, i) => match(haystack[i])) : list
+  }, [list, haystack, match])
 
   // 仮想スクロール：見えている行（と前後数行）だけを描画する。行の高さは描画後に実測する。
   const scrollRef = useRef<HTMLUListElement>(null)
@@ -173,7 +315,42 @@ function ResourceList() {
         <h2>
           {type ?? 'Type を選択'} {Array.isArray(list) && <span className="count">{items.length}件</span>}
         </h2>
-        <input placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <div className="filter-row">
+          <input
+            placeholder="絞り込み（書式は ? を参照）"
+            title={filterError}
+            className={filterError ? 'invalid' : undefined}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          {/* ホバー（とフォーカス）で開き、クリックで開いたまま固定する。パネルは一覧の上に重ねて出す。 */}
+          <div
+            className="help-wrap"
+            onMouseEnter={() => setHoverHelp(true)}
+            onMouseLeave={() => setHoverHelp(false)}
+            onFocus={() => setHoverHelp(true)}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHoverHelp(false)}
+          >
+            <button
+              className={'help-button' + (pinHelp ? ' active' : '')}
+              onClick={() => setPinHelp(!pinHelp)}
+              aria-expanded={pinHelp || hoverHelp}
+              aria-label="絞り込みの書式"
+            >
+              ?
+            </button>
+            {(pinHelp || hoverHelp) && (
+              <FilterHelp
+                onPick={setFilter}
+                onClose={() => {
+                  setPinHelp(false)
+                  setHoverHelp(false)
+                }}
+              />
+            )}
+          </div>
+        </div>
+        {filterError && <div className="filter-error">正規表現が不正です（{filterError}）</div>}
       </header>
       <ul ref={scrollRef}>
         <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
@@ -192,6 +369,7 @@ function ResourceList() {
                 <div className="title-row">
                   <span className="title">{titleOf(config, r)}</span>
                   <span className="id">id: {r.id}</span>
+                  <OpenInBrowserTab target={{ type: r.type, id: r.id }} />
                 </div>
                 {summary.map((k) =>
                   r.attributes?.[k] === undefined || r.attributes?.[k] === null ? null : (
