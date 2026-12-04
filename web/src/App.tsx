@@ -30,20 +30,34 @@ export default function App() {
   )
 }
 
-// アクティブなタブのリソースを URL の #/type/id に反映し、起動時は URL のリソースを開く。
+// URL の #/type/id を読む。形が違えば null。
+function refFromHash(): Ref | null {
+  const m = location.hash.match(/^#\/([^/]+)\/(.+)$/)
+  return m ? { type: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]) } : null
+}
+
+// アクティブなタブのリソースを URL の #/type/id に反映する。
+// 起動時と、アドレスバーでハッシュを書き換えたとき（hashchange）は、URL のリソースを今のタブに開く。
+// 自分で書き換える replaceState では hashchange は起きない。
 function useHashSync(ready: boolean) {
   const cur = useView((s) => current(s.tabs.find((t) => t.id === s.activeId)))
   const open = useView((s) => s.open)
   const restored = useRef(false)
   useEffect(() => {
-    if (!ready || restored.current) return
-    restored.current = true
-    const m = location.hash.match(/^#\/([^/]+)\/(.+)$/)
-    if (m) {
-      const ref = { type: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]) }
-      if (!cur || refKey(cur) !== refKey(ref)) open(ref)
+    if (!ready) return
+    const follow = () => {
+      const ref = refFromHash()
+      const now = useView.getState()
+      const active = current(now.tabs.find((t) => t.id === now.activeId))
+      if (ref && (!active || refKey(active) !== refKey(ref))) open(ref)
     }
-  }, [ready, cur, open])
+    if (!restored.current) {
+      restored.current = true
+      follow()
+    }
+    window.addEventListener('hashchange', follow)
+    return () => window.removeEventListener('hashchange', follow)
+  }, [ready, open])
   useEffect(() => {
     if (!restored.current) return
     const hash = cur ? `#/${encodeURIComponent(cur.type)}/${encodeURIComponent(cur.id)}` : ''
