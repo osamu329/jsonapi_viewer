@@ -32,7 +32,7 @@ function ResourceView({ r, selected, onSelectRef }: { r: Resource } & Omit<Props
   return (
     <div className="detail">
       <header>
-        <div className="type">{r.type} / {r.id}</div>
+        <div className="ref-id">{r.type}:{r.id}</div>
         <h2>{titleOf(config, r)}</h2>
         <div className="common">
           {common.map((c) => (
@@ -93,8 +93,7 @@ function RelationshipView({ owner, name, rel, selected, onSelectRef }: { owner: 
         <table>
           <thead>
             <tr>
-              <th>type</th>
-              <th>id</th>
+              <th>type:id</th>
               <th>名前</th>
               {summary.map((k) => <th key={k}><FieldName type={refs[0].type} kind="attributes" name={k} /></th>)}
             </tr>
@@ -115,8 +114,7 @@ function RefRow({ target, summary, selected, onClick }: { target: Ref; summary: 
   const attrs = lookup.status === 'ok' ? lookup.resource.attributes ?? {} : {}
   return (
     <tr className={selected ? 'selected' : undefined} onClick={onClick}>
-      <td className="type">{target.type}</td>
-      <td>{target.id}</td>
+      <td className="ref-id">{target.type}:{target.id}</td>
       <td><RefTitle target={target} /></td>
       {summary.map((k) => (
         <td key={k}>{lookup.status === 'ok' && <Value value={attrs[k]} />}</td>

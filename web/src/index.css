@@ -96,3 +96,4 @@ pre.json { margin: 0; font-size: 12px; white-space: pre-wrap; }
 .list .id { color: var(--muted); font-size: 11px; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
 .field-name { display: inline-flex; flex-direction: column; line-height: 1.25; }
 .field-name .key { font-size: 10px; color: #a0a0aa; font-weight: 400; font-family: ui-monospace, Consolas, monospace; }
+.ref-id { color: var(--muted); font-size: 12px; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
