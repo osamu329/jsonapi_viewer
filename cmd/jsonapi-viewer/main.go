@@ -1,7 +1,9 @@
 // jsonapi-viewer はローカルの JSON:API レスポンスファイルを localhost で閲覧するビュアー。
 //
-//	jsonapi-viewer [flags] 'PATTERN'...
-//	例: jsonapi-viewer -config viewer.yaml './dir/prefix-*.json'
+//	jsonapi-viewer [flags] ['PATTERN'...]
+//
+// 読み込むファイルは設定ファイルの repository で指定する。
+// PATTERN を渡すと、カレントディレクトリを root にして repository.paths を上書きする（一時的に別のファイルを見るとき用）。
 package main
 
 import (
@@ -15,8 +17,7 @@ import (
 	"os"
 
 	"github.com/osamu329/jsonapi_viewer/internal/config"
-	"github.com/osamu329/jsonapi_viewer/internal/loader"
-	"github.com/osamu329/jsonapi_viewer/internal/repository/memory"
+	"github.com/osamu329/jsonapi_viewer/internal/repository/filesystem"
 	"github.com/osamu329/jsonapi_viewer/internal/server"
 	"github.com/osamu329/jsonapi_viewer/web"
 )
@@ -28,7 +29,9 @@ func main() {
 	profile := flag.String("profile", "", "使うプロファイル（設定ファイルの profile を上書き）")
 	addr := flag.String("addr", "127.0.0.1:8080", "待ち受けアドレス")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "usage: jsonapi-viewer [flags] 'PATTERN'...\n")
+		fmt.Fprintf(os.Stderr, "usage: jsonapi-viewer [flags] ['PATTERN'...]\n")
+		fmt.Fprintf(os.Stderr, "  読み込むファイルは設定ファイルの repository.paths で指定します。\n")
+		fmt.Fprintf(os.Stderr, "  PATTERN を渡すと、カレントディレクトリを基準に paths を上書きします（相対パス・glob）。\n")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -63,26 +66,29 @@ func main() {
 		log.Printf("labels: %s", cfg.LabelsFile)
 	}
 
-	patterns := flag.Args()
-	if len(patterns) == 0 {
-		patterns = cfg.Files
+	repoCfg := cfg.Repository
+	if args := flag.Args(); len(args) > 0 {
+		wd, err := os.Getwd()
+		if err != nil {
+			log.Fatal(err)
+		}
+		repoCfg.Root, repoCfg.Paths = wd, args
 	}
-	if len(patterns) == 0 {
+	if len(repoCfg.Paths) == 0 {
+		fmt.Fprintln(os.Stderr, "読み込むファイルがありません。設定ファイルの repository.paths を書くか、PATTERN を渡してください。")
 		flag.Usage()
 		os.Exit(2)
 	}
 
-	// 保存先は repository.Repository を満たせば差し替えられる（SQLite など）。
-	repo := memory.New()
-	res, err := loader.Load(context.Background(), repo, patterns)
+	repo, info, err := filesystem.Open(context.Background(), filesystem.Options{Root: repoCfg.Root, Paths: repoCfg.Paths})
 	if err != nil {
-		log.Fatal(err)
+		log.Fatalf("repository: %v", err)
 	}
-	for _, w := range res.Warnings {
+	for _, w := range info.Warnings {
 		log.Printf("warning: %s", w)
 	}
-	log.Printf("loaded %d files, %d resources", len(res.Files), res.Resources)
+	log.Printf("repository: %s %s (%d files, %d resources)", info.Type, info.Root, len(info.Files), info.Resources)
 
 	log.Printf("http://%s/", *addr)
-	log.Fatal(http.ListenAndServe(*addr, server.New(repo, res, cfg, web.Dist()).Handler()))
+	log.Fatal(http.ListenAndServe(*addr, server.New(repo, info, cfg, web.Dist()).Handler()))
 }

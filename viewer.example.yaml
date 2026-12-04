@@ -1,8 +1,15 @@
 # jsonapi-viewer の設定ファイルの例。viewer.yaml にコピーして使う。
 
-# 読み込むファイルのパターン（filepath.Glob 形式）。コマンドライン引数で指定した場合はそちらが優先。
-files:
-  - ./testdata/sample/sample-*.json
+# 読み込むデータの出どころ。type は今は filesystem のみ。
+repository:
+  type: filesystem
+  # paths の基準ディレクトリ。省略するとこのファイルのあるディレクトリ。相対パスはこのファイルの場所から解決する。
+  root: ./testdata
+  # root からの相対パス（必須）。複数書ける。glob（* ? [abc] {a,b} **）が使える。
+  # 絶対パスや root の外を指すパス（..）はエラー。
+  paths:
+    - sample/sample-*.json
+    # - "**/*.json"     # root 以下のすべての .json
 
 # 日時の表示タイムゾーン（IANA 名）。省略するとブラウザのタイムゾーン。-tz フラグで上書きできる。
 timezone: Asia/Tokyo

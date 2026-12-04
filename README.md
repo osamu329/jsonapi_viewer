@@ -6,13 +6,30 @@
 ## 使い方
 
 ```sh
-jsonapi-viewer [-config viewer.yaml] [-labels labels.yaml] [-tz Asia/Tokyo] [-profile camel] [-addr 127.0.0.1:8080] './dir/prefix-*.json' ...
+cp viewer.example.yaml viewer.yaml
+jsonapi-viewer [-config viewer.yaml] [-labels labels.yaml] [-tz Asia/Tokyo] [-profile camel] [-addr 127.0.0.1:8080] ['PATTERN' ...]
 ```
 
-- パターンは Go の `filepath.Glob` 形式です（`**` は使えません）。シェルに展開させないよう、引数はクォートしてください。
-- パターンを省略すると、設定ファイルの `files` を使います。
+- 読み込むファイルは、設定ファイルの `repository` で指定します（下記）。
+- `PATTERN` を渡すと、カレントディレクトリを基準にして `repository.paths` を上書きします。設定ファイルを書き換えずに別のファイルを見たいとき用です。`PATTERN` も相対パス必須です。シェルに展開させないよう、クォートしてください。
 - フラグはパターンより前に書きます。
 - 起動後、`http://127.0.0.1:8080/` を開きます。
+
+## リポジトリ（読み込むファイル）
+
+```yaml
+repository:
+  type: filesystem      # 今は filesystem のみ
+  root: ./testdata      # 省略時は設定ファイルのあるディレクトリ
+  paths:                # root からの相対パス。複数可、glob 可
+    - sample/sample-*.json
+    - "api/**/*.json"
+```
+
+- `paths` は相対パス必須です。絶対パスや、`..` で `root` の外を指すパスは起動時にエラーになります。
+- glob は `*` `?` `[abc]` `{a,b}` に加え、`**`（任意の深さのディレクトリ）が使えます。区切りは Windows でも `/` で書けます。
+- 一致するファイルが無いパターンは、警告として画面左下とログに出ます。
+- 同じファイルに複数のパターンが一致しても、読み込みは1回です。
 
 ## ビルド
 
@@ -28,7 +45,8 @@ Windows で make が無い場合は、次のとおりです。
 ```powershell
 cd web; npm ci; npm run build; cd ..
 go build -o bin\jsonapi-viewer.exe .\cmd\jsonapi-viewer
-.\bin\jsonapi-viewer.exe ".\testdata\sample\sample-*.json"
+copy viewer.example.yaml viewer.yaml
+.\bin\jsonapi-viewer.exe
 ```
 
 開発時は `make dev-api` と `make dev-web` を別々に起動し、`http://localhost:5173/` を開きます。Vite が `/api` を Go に転送します。
@@ -53,14 +71,13 @@ go build -o bin\jsonapi-viewer.exe .\cmd\jsonapi-viewer
 cmd/jsonapi-viewer/      エントリポイント
 internal/config/         設定ファイル（YAML）
 internal/jsonapi/        リソースの型
-internal/loader/         ファイルの読み込み
-internal/repository/     保存先のインターフェースと実装（memory）
+internal/repository/     データの出どころのインターフェースと実装（filesystem、memory）
 internal/server/         API と静的ファイルの配信
 web/                     フロントエンド（Vite + React + TypeScript + Zustand）
 testdata/sample/         サンプルデータ
 ```
 
-保存先は `repository.Repository` を実装すれば差し替えられます。SQLite にする場合は、cgo 不要で Windows でもビルドできる `modernc.org/sqlite` を想定しています。
+リポジトリは `repository.Repository`（読み取り用）を実装すれば種類を増やせます。filesystem は読み込んだ内容をインメモリの `repository.Store` に格納します。SQLite にする場合は、cgo 不要で Windows でもビルドできる `modernc.org/sqlite` を想定しています。
 
 ## API
 

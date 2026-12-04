@@ -10,19 +10,18 @@ import (
 	"strings"
 
 	"github.com/osamu329/jsonapi_viewer/internal/config"
-	"github.com/osamu329/jsonapi_viewer/internal/loader"
 	"github.com/osamu329/jsonapi_viewer/internal/repository"
 )
 
 type Server struct {
 	repo   repository.Repository
-	load   *loader.Result
+	info   *repository.Info
 	cfg    *config.Config
 	static fs.FS
 }
 
-func New(repo repository.Repository, load *loader.Result, cfg *config.Config, static fs.FS) *Server {
-	return &Server{repo: repo, load: load, cfg: cfg, static: static}
+func New(repo repository.Repository, info *repository.Info, cfg *config.Config, static fs.FS) *Server {
+	return &Server{repo: repo, info: info, cfg: cfg, static: static}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -46,7 +45,7 @@ func (s *Server) Handler() http.Handler {
 }
 
 func (s *Server) meta(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, s.load)
+	writeJSON(w, s.info)
 }
 
 func (s *Server) config(w http.ResponseWriter, r *http.Request) {

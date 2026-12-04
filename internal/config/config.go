@@ -12,8 +12,9 @@ import (
 )
 
 type Config struct {
-	Files   []string `yaml:"files" json:"-"`
-	Profile string   `yaml:"profile" json:"profile"`
+	// Repository は読み込むデータの出どころ。
+	Repository RepositoryConfig `yaml:"repository" json:"-"`
+	Profile    string           `yaml:"profile" json:"profile"`
 	// TimeZone は日時の表示に使うタイムゾーン（IANA 名。例: Asia/Tokyo, UTC）。空ならブラウザのタイムゾーン。
 	TimeZone string             `yaml:"timezone" json:"timezone,omitempty"`
 	Profiles map[string]Profile `yaml:"profiles" json:"-"`
@@ -22,6 +23,15 @@ type Config struct {
 	// LabelsFile はフィールドの表示名を書いたファイル。相対パスは設定ファイルの場所から解決する。
 	LabelsFile string  `yaml:"labels" json:"-"`
 	Labels     *Labels `yaml:"-" json:"labels,omitempty"`
+}
+
+// RepositoryConfig は設定ファイルの repository。type は今は filesystem のみ。
+type RepositoryConfig struct {
+	Type string `yaml:"type"`
+	// Root は paths の基準ディレクトリ。省略時は設定ファイルのあるディレクトリ。相対パスは設定ファイルの場所から解決する。
+	Root string `yaml:"root"`
+	// Paths は root からの相対パス（glob 可、** 可）。
+	Paths []string `yaml:"paths"`
 }
 
 type Profile struct {
@@ -83,14 +93,19 @@ func Load(path string) (*Config, error) {
 	}
 	c := Default()
 	c.Types = nil
-	if err := yaml.Unmarshal(b, c); err != nil {
+	// 未知のキー（綴り間違いや廃止したキー）はエラーにする。
+	if err := yaml.UnmarshalWithOptions(b, c, yaml.Strict()); err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	if c.Types == nil {
 		c.Types = Default().Types
 	}
+	dir := filepath.Dir(path)
 	if c.LabelsFile != "" && !filepath.IsAbs(c.LabelsFile) {
-		c.LabelsFile = filepath.Join(filepath.Dir(path), c.LabelsFile)
+		c.LabelsFile = filepath.Join(dir, c.LabelsFile)
+	}
+	if !filepath.IsAbs(c.Repository.Root) {
+		c.Repository.Root = filepath.Join(dir, c.Repository.Root)
 	}
 	return c, nil
 }
@@ -110,6 +125,11 @@ func (c *Config) ActiveProfile() (Profile, error) {
 func (c *Config) Validate() error {
 	if _, err := c.ActiveProfile(); err != nil {
 		return err
+	}
+	switch c.Repository.Type {
+	case "", "filesystem":
+	default:
+		return fmt.Errorf("repository.type %q には対応していません（filesystem のみ）", c.Repository.Type)
 	}
 	if c.TimeZone != "" {
 		if _, err := time.LoadLocation(c.TimeZone); err != nil {
