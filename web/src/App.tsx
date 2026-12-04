@@ -143,7 +143,7 @@ function ResourceList() {
           >
             <div className="title-row">
               <span className="title">{titleOf(config, r)}</span>
-              <span className="id">{r.id}</span>
+              <span className="id">id: {r.id}</span>
             </div>
             {summary.map((k) =>
               r.attributes?.[k] === undefined || r.attributes?.[k] === null ? null : (
