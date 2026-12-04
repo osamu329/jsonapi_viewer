@@ -1,0 +1,8 @@
+{
+  "data": [
+    {"type": "organizations", "id": "1", "attributes": {"name": "acme", "longName": "Acme Corporation", "description": "架空の会社", "createdAt": "2024-04-01T09:00:00Z", "updatedAt": "2025-01-10T12:30:00Z"},
+     "relationships": {"members": {"data": [{"type": "users", "id": "10"}, {"type": "users", "id": "11"}, {"type": "users", "id": "99"}]}}},
+    {"type": "organizations", "id": "2", "attributes": {"name": "globex", "longName": "Globex Inc.", "description": null, "createdAt": "2024-05-12T00:00:00Z", "updatedAt": "2024-05-12T00:00:00Z"},
+     "relationships": {"members": {"data": []}}}
+  ]
+}

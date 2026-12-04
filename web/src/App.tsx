@@ -1,0 +1,239 @@
+import type { MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { Ref, Section } from './api'
+import { refKey, titleOf, typeDef, useData, useResource, useTypeList } from './api'
+import { Detail, RefTitle } from './Detail'
+import { current, useView } from './store'
+import { Value } from './Value'
+
+// Ctrl/⌘＋クリックか中クリックなら新しいタブで開く。
+const wantsNewTab = (e: MouseEvent) => e.ctrlKey || e.metaKey || e.button === 1
+
+export default function App() {
+  const init = useData((s) => s.init)
+  const config = useData((s) => s.config)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    init().catch((e: unknown) => setError(String(e)))
+  }, [init])
+  useHashSync(config !== null)
+
+  if (error) return <div className="empty">API に接続できません: {error}</div>
+  if (!config) return <div className="empty">読み込み中…</div>
+  return (
+    <div className="app">
+      <TypeDrawer />
+      <ResourceList />
+      <Workspace />
+    </div>
+  )
+}
+
+// アクティブなタブのリソースを URL の #/type/id に反映し、起動時は URL のリソースを開く。
+function useHashSync(ready: boolean) {
+  const cur = useView((s) => current(s.tabs.find((t) => t.id === s.activeId)))
+  const open = useView((s) => s.open)
+  const restored = useRef(false)
+  useEffect(() => {
+    if (!ready || restored.current) return
+    restored.current = true
+    const m = location.hash.match(/^#\/([^/]+)\/(.+)$/)
+    if (m) {
+      const ref = { type: decodeURIComponent(m[1]), id: decodeURIComponent(m[2]) }
+      if (!cur || refKey(cur) !== refKey(ref)) open(ref)
+    }
+  }, [ready, cur, open])
+  useEffect(() => {
+    if (!restored.current) return
+    const hash = cur ? `#/${encodeURIComponent(cur.type)}/${encodeURIComponent(cur.id)}` : ''
+    if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname)
+  }, [cur])
+}
+
+const NO_SECTIONS: Section[] = []
+
+function TypeDrawer() {
+  const config = useData((s) => s.config)
+  const counts = useData((s) => s.types)
+  const selectedType = useView((s) => s.selectedType)
+  const setSelectedType = useView((s) => s.setSelectedType)
+  const [openSection, setOpenSection] = useState<number | null>(null)
+  const sections = config?.sections ?? NO_SECTIONS
+  const count = (t: string) => counts.find((c) => c.type === t)?.count ?? 0
+
+  useEffect(() => {
+    if (!selectedType && sections[0]?.types[0]) setSelectedType(sections[0].types[0])
+  }, [selectedType, sections, setSelectedType])
+
+  return (
+    <nav className="strip">
+      {sections.map((sec, i) => (
+        <button
+          key={sec.title}
+          className={'vtab' + (openSection === i ? ' open' : '') + (selectedType && sec.types.includes(selectedType) ? ' current' : '')}
+          onClick={() => setOpenSection(openSection === i ? null : i)}
+          title={sec.title}
+        >
+          {sec.short ?? sec.title}
+        </button>
+      ))}
+      {openSection !== null && sections[openSection] && (
+        <>
+          <div className="drawer-backdrop" onClick={() => setOpenSection(null)} />
+          <div className="drawer">
+            <h3>{sections[openSection].title}</h3>
+            {sections[openSection].types.map((t) => (
+              <button
+                key={t}
+                className={t === selectedType ? 'selected' : undefined}
+                onClick={() => {
+                  setSelectedType(t)
+                  setOpenSection(null)
+                }}
+              >
+                <span>{t}</span>
+                <span className="count">{count(t)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </nav>
+  )
+}
+
+function ResourceList() {
+  const config = useData((s) => s.config)
+  const meta = useData((s) => s.meta)
+  const type = useView((s) => s.selectedType)
+  const cur = useView((s) => current(s.tabs.find((t) => t.id === s.activeId)))
+  const open = useView((s) => s.open)
+  const list = useTypeList(type)
+  const [filter, setFilter] = useState('')
+  const [showMeta, setShowMeta] = useState(false)
+  const summary = type ? typeDef(config, type).summary : []
+
+  const items = Array.isArray(list)
+    ? list.filter((r) => !filter || JSON.stringify([r.id, r.attributes]).toLowerCase().includes(filter.toLowerCase()))
+    : []
+
+  return (
+    <aside className="list">
+      <header>
+        <h2>{type ?? 'Type を選択'}</h2>
+        <input placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} />
+      </header>
+      <ul>
+        {items.map((r) => (
+          <li
+            key={r.id}
+            className={cur && cur.type === r.type && cur.id === r.id ? 'selected' : undefined}
+            onClick={(e) => open({ type: r.type, id: r.id }, wantsNewTab(e))}
+            onAuxClick={(e) => e.button === 1 && open({ type: r.type, id: r.id }, true)}
+          >
+            <div className="title">{titleOf(config, r)}</div>
+            {summary.map((k) =>
+              r.attributes?.[k] === undefined || r.attributes?.[k] === null ? null : (
+                <div key={k} className="summary"><Value value={r.attributes[k]} /></div>
+              ),
+            )}
+          </li>
+        ))}
+      </ul>
+      {meta && (
+        <footer>
+          <button onClick={() => setShowMeta(!showMeta)}>
+            {meta.files.length}ファイル / {meta.resources}件
+            {meta.warnings.length > 0 && <span className="warn"> / 警告{meta.warnings.length}</span>}
+          </button>
+          {showMeta && (
+            <div className="meta">
+              {meta.warnings.map((w) => <div key={w} className="warn">{w}</div>)}
+              {meta.files.map((f) => <div key={f}>{f}</div>)}
+            </div>
+          )}
+        </footer>
+      )}
+    </aside>
+  )
+}
+
+function Workspace() {
+  const tabs = useView((s) => s.tabs)
+  const activeId = useView((s) => s.activeId)
+  const { activate, close, back, forward, setSide, promoteSide, open } = useView()
+  const tab = tabs.find((t) => t.id === activeId)
+  const cur = current(tab)
+
+  return (
+    <main className="workspace">
+      <div className="tabbar">
+        <button disabled={!tab || tab.pos === 0} onClick={back} title="戻る">←</button>
+        <button disabled={!tab || tab.pos >= tab.history.length - 1} onClick={forward} title="進む">→</button>
+        {tabs.map((t) => {
+          const c = current(t)
+          return (
+            <div
+              key={t.id}
+              className={'tab' + (t.id === activeId ? ' active' : '')}
+              onClick={() => activate(t.id)}
+              onAuxClick={(e) => e.button === 1 && close(t.id)}
+            >
+              {c && <TabLabel target={c} />}
+              <button
+                className="close"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  close(t.id)
+                }}
+              >
+                ×
+              </button>
+            </div>
+          )
+        })}
+      </div>
+      {tab && cur ? (
+        <div className="panes">
+          <div className="pane main">
+            <Detail
+              key={refKey(cur)}
+              target={cur}
+              selected={tab.side}
+              onSelectRef={(ref, e) => (wantsNewTab(e) ? open(ref, true) : setSide(ref))}
+            />
+          </div>
+          <div className="pane side">
+            {tab.side ? (
+              <>
+                <div className="side-actions">
+                  <button onClick={() => promoteSide()}>メインで開く</button>
+                  <button onClick={() => tab.side && open(tab.side, true)}>新しいタブで開く</button>
+                  <button onClick={() => setSide(null)}>閉じる</button>
+                </div>
+                <Detail
+                  key={refKey(tab.side)}
+                  target={tab.side}
+                  onSelectRef={(ref: Ref, e) => (wantsNewTab(e) ? open(ref, true) : promoteSide(ref))}
+                />
+              </>
+            ) : (
+              <div className="empty">relationships を選ぶと参照先を表示します</div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="empty">一覧からリソースを選んでください（Ctrl/⌘＋クリックで新しいタブ）</div>
+      )}
+    </main>
+  )
+}
+
+function TabLabel({ target }: { target: Ref }) {
+  const lookup = useResource(target)
+  return (
+    <span className="label">
+      <span className="type">{target.type}</span> {lookup.status === 'ok' ? <RefTitle target={target} /> : target.id}
+    </span>
+  )
+}

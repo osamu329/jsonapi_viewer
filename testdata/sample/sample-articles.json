@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"type": "articles", "id": "100", "attributes": {"title": "JSON:API入門", "description": "基本的な構造の解説", "body": "...", "meta": {"wordCount": 1200}, "createdAt": "2025-01-05T09:00:00Z", "updatedAt": "2025-01-06T09:00:00Z"},
+     "relationships": {"author": {"data": {"type": "users", "id": "10"}}, "tags": {"data": [{"type": "tags", "id": "json"}, {"type": "tags", "id": "api"}]}}},
+    {"type": "articles", "id": "101", "attributes": {"title": "relationshipsの扱い", "description": "1:1と1:N", "body": "...", "createdAt": "2025-02-01T09:00:00Z", "updatedAt": "2025-02-01T09:00:00Z"},
+     "relationships": {"author": {"data": {"type": "users", "id": "10"}}, "tags": {"data": [{"type": "tags", "id": "api"}]}}},
+    {"type": "articles", "id": "102", "attributes": {"title": "設定ファイルの書き方", "description": null, "body": "...", "createdAt": "2025-03-01T09:00:00Z", "updatedAt": "2025-03-02T09:00:00Z"},
+     "relationships": {"author": {"data": {"type": "users", "id": "11"}}, "tags": {"data": []}}}
+  ]
+}

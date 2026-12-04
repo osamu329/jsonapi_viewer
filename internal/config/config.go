@@ -1,0 +1,83 @@
+// Package config はビュアーの設定ファイル（YAML）を読み込む。
+package config
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/goccy/go-yaml"
+)
+
+type Config struct {
+	Files    []string           `yaml:"files" json:"-"`
+	Profile  string             `yaml:"profile" json:"profile"`
+	Profiles map[string]Profile `yaml:"profiles" json:"-"`
+	Sidebar  Sidebar            `yaml:"sidebar" json:"sidebar"`
+	Types    map[string]TypeDef `yaml:"types" json:"types"`
+}
+
+type Profile struct {
+	CommonAttributes []CommonAttribute `yaml:"common_attributes" json:"commonAttributes"`
+}
+
+type CommonAttribute struct {
+	Key   string `yaml:"key" json:"key"`
+	Label string `yaml:"label" json:"label,omitempty"`
+	Type  string `yaml:"type" json:"type,omitempty"` // datetime | string
+}
+
+type Sidebar struct {
+	Sections     []Section `yaml:"sections" json:"sections"`
+	ShowUnlisted *bool     `yaml:"show_unlisted" json:"-"`
+}
+
+type Section struct {
+	Title string   `yaml:"title" json:"title"`
+	Short string   `yaml:"short" json:"short,omitempty"`
+	Types []string `yaml:"types" json:"types"`
+}
+
+type TypeDef struct {
+	Title   string   `yaml:"title" json:"title,omitempty"`
+	Summary []string `yaml:"summary" json:"summary,omitempty"`
+}
+
+// Default は設定ファイルが無いときの既定値。
+func Default() *Config {
+	return &Config{
+		Profile:  "default",
+		Profiles: map[string]Profile{"default": {}},
+		Types:    map[string]TypeDef{"_default": {Title: "name", Summary: []string{"longName", "description"}}},
+	}
+}
+
+func Load(path string) (*Config, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	c := Default()
+	c.Types = nil
+	if err := yaml.Unmarshal(b, c); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if c.Types == nil {
+		c.Types = Default().Types
+	}
+	return c, nil
+}
+
+func (c *Config) ActiveProfile() (Profile, error) {
+	if c.Profile == "" {
+		return Profile{}, nil
+	}
+	p, ok := c.Profiles[c.Profile]
+	if !ok {
+		return Profile{}, fmt.Errorf("profile %q is not defined", c.Profile)
+	}
+	return p, nil
+}
+
+func (c *Config) ShowUnlisted() bool {
+	return c.Sidebar.ShowUnlisted == nil || *c.Sidebar.ShowUnlisted
+}
