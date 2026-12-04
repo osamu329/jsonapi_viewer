@@ -76,7 +76,7 @@ pre.json { margin: 0; font-size: 12px; white-space: pre-wrap; }
 .detail .common .label { margin-right: 6px; }
 .attrs { border-collapse: collapse; width: 100%; }
 .attrs th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 12px 4px 0; vertical-align: top; width: 1%; white-space: nowrap; }
-.attrs td { padding: 4px 0; }
+.attrs td { padding: 4px 0; overflow-wrap: anywhere; }
 .rel { margin: 4px 0 10px; }
 .rel-head { display: flex; align-items: baseline; gap: 8px; width: 100%; border: 0; background: none; padding: 4px 0; text-align: left; }
 .rel-head:hover .rel-name { color: var(--accent); }

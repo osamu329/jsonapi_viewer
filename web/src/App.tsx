@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import type { Ref, Section } from './api'
 import { allTypes, refKey, titleOf, typeDef, useData, useResource, useTypeList } from './api'
 import { Detail, RefTitle } from './Detail'
@@ -123,35 +124,70 @@ function ResourceList() {
   const [showMeta, setShowMeta] = useState(false)
   const summary = type ? typeDef(config, type).summary : []
 
-  const items = Array.isArray(list)
-    ? list.filter((r) => !filter || JSON.stringify([r.id, r.attributes]).toLowerCase().includes(filter.toLowerCase()))
-    : []
+  // 絞り込み用の文字列は一覧ごとに1回だけ作る。
+  const haystack = useMemo(
+    () => (Array.isArray(list) ? list.map((r) => JSON.stringify([r.id, r.attributes]).toLowerCase()) : []),
+    [list],
+  )
+  const items = useMemo(() => {
+    if (!Array.isArray(list)) return []
+    const q = filter.toLowerCase()
+    return q ? list.filter((_, i) => haystack[i].includes(q)) : list
+  }, [list, haystack, filter])
+
+  // 仮想スクロール：見えている行（と前後数行）だけを描画する。行の高さは描画後に実測する。
+  const scrollRef = useRef<HTMLUListElement>(null)
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 48,
+    overscan: 10,
+    getItemKey: (i) => items[i].id,
+  })
+
+  // 選択中のリソースが一覧の外に出ていたら、見える位置までスクロールする。
+  const curKey = cur && cur.type === type ? cur.id : null
+  useEffect(() => {
+    if (curKey === null) return
+    const i = items.findIndex((r) => r.id === curKey)
+    if (i >= 0) virtualizer.scrollToIndex(i, { align: 'auto' })
+  }, [curKey, items, virtualizer])
 
   return (
     <aside className="list">
       <header>
-        <h2>{type ?? 'Type を選択'}</h2>
+        <h2>
+          {type ?? 'Type を選択'} {Array.isArray(list) && <span className="count">{items.length}件</span>}
+        </h2>
         <input placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </header>
-      <ul>
-        {items.map((r) => (
-          <li
-            key={r.id}
-            className={cur && cur.type === r.type && cur.id === r.id ? 'selected' : undefined}
-            onClick={(e) => open({ type: r.type, id: r.id }, wantsNewTab(e))}
-            onAuxClick={(e) => e.button === 1 && open({ type: r.type, id: r.id }, true)}
-          >
-            <div className="title-row">
-              <span className="title">{titleOf(config, r)}</span>
-              <span className="id">id: {r.id}</span>
-            </div>
-            {summary.map((k) =>
-              r.attributes?.[k] === undefined || r.attributes?.[k] === null ? null : (
-                <div key={k} className="summary"><Value value={r.attributes[k]} /></div>
-              ),
-            )}
-          </li>
-        ))}
+      <ul ref={scrollRef}>
+        <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+          {virtualizer.getVirtualItems().map((v) => {
+            const r = items[v.index]
+            return (
+              <li
+                key={v.key}
+                data-index={v.index}
+                ref={virtualizer.measureElement}
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, transform: `translateY(${v.start}px)` }}
+                className={curKey === r.id ? 'selected' : undefined}
+                onClick={(e) => open({ type: r.type, id: r.id }, wantsNewTab(e))}
+                onAuxClick={(e) => e.button === 1 && open({ type: r.type, id: r.id }, true)}
+              >
+                <div className="title-row">
+                  <span className="title">{titleOf(config, r)}</span>
+                  <span className="id">id: {r.id}</span>
+                </div>
+                {summary.map((k) =>
+                  r.attributes?.[k] === undefined || r.attributes?.[k] === null ? null : (
+                    <div key={k} className="summary"><Value value={r.attributes[k]} /></div>
+                  ),
+                )}
+              </li>
+            )
+          })}
+        </div>
       </ul>
       {meta && (
         <footer>
