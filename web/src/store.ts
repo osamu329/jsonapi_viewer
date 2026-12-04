@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Ref } from './api'
+import { sameRef } from './api'
 
 export type Tab = {
   id: string
@@ -54,8 +55,16 @@ export const useView = create<ViewState>()(
         collapsed: {},
         toggleCollapsed: (key) => set((s) => ({ collapsed: { ...s.collapsed, [key]: !s.collapsed[key] } })),
         setSelectedType: (type) => set({ selectedType: type }),
+        // newTab のとき、同じリソースを表示中のタブがあれば、新しいタブを作らずにそこへ切り替える。
         open: (ref, newTab = false) => {
           const s = get()
+          if (newTab) {
+            const same = s.tabs.find((t) => sameRef(current(t), ref))
+            if (same) {
+              set({ activeId: same.id, selectedType: ref.type })
+              return
+            }
+          }
           if (newTab || !s.tabs.some((t) => t.id === s.activeId)) {
             const tab: Tab = { id: newId(), history: [ref], pos: 0, side: null }
             set({ tabs: [...s.tabs, tab], activeId: tab.id, selectedType: ref.type })
