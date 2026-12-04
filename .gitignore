@@ -32,3 +32,8 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Go binary / build output
+/bin/
+/viewer.yaml
+/testdata/big*.json

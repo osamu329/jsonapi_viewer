@@ -1,0 +1,31 @@
+# フィールド名に付ける表示名。attributes と relationships を分けて書く。
+# viewer.yaml の labels で指定するか、-labels フラグで渡す。
+# type ごとの指定が common より優先される。書いていないフィールドは元の名前のまま表示する。
+
+common:
+  attributes:
+    name: 名前
+    longName: 正式名称
+    description: 説明
+    createdAt: 作成日時
+    updatedAt: 更新日時
+
+types:
+  users:
+    attributes:
+      email: メールアドレス
+      roles: 権限
+    relationships:
+      organization: 所属組織
+      articles: 記事
+      manager: 上長
+  organizations:
+    relationships:
+      members: メンバー
+  articles:
+    attributes:
+      title: タイトル
+      body: 本文
+    relationships:
+      author: 著者
+      tags: タグ

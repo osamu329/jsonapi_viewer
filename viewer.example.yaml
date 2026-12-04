@@ -1,0 +1,44 @@
+# jsonapi-viewer の設定ファイルの例。viewer.yaml にコピーして使う。
+
+# 読み込むファイルのパターン（filepath.Glob 形式）。コマンドライン引数で指定した場合はそちらが優先。
+files:
+  - ./testdata/sample/sample-*.json
+
+# 日時の表示タイムゾーン（IANA 名）。省略するとブラウザのタイムゾーン。-tz フラグで上書きできる。
+timezone: Asia/Tokyo
+
+# フィールドの表示名（日本語名など）を書いたファイル。このファイルからの相対パス。
+labels: labels.example.yaml
+
+# 共通 attributes のプロファイル。-profile で切り替えられる。
+profile: camel
+profiles:
+  camel:
+    common_attributes:
+      - { key: createdAt, label: 作成日時, type: datetime }
+      - { key: updatedAt, label: 更新日時, type: datetime }
+  snake:
+    common_attributes:
+      - { key: created_at, label: 作成日時, type: datetime }
+      - { key: updated_at, label: 更新日時, type: datetime }
+
+# 左端の縦タブ。short は縦タブに出す短い名前。
+# types に直接並べるほか、groups でサブセクションに分けられる（両方書くと types が先）。
+sidebar:
+  sections:
+    - title: マスタ
+      short: マスタ
+      groups:
+        - { title: 組織, types: [organizations] }
+        - { title: 人, types: [users] }
+    - { title: コンテンツ, short: 記事, types: [articles] }
+  show_unlisted: true   # どのセクションにもない type を「その他」にまとめる
+
+# 一覧・関連表に出す項目。title は名前に使う属性、summary は添える属性。
+types:
+  _default:
+    title: name
+    summary: [longName, description]
+  articles:
+    title: title
+    summary: [description]

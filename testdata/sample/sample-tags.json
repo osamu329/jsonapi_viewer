@@ -1,0 +1,6 @@
+{
+  "data": [
+    {"type": "tags", "id": "json", "attributes": {"name": "JSON"}},
+    {"type": "tags", "id": "api", "attributes": {"name": "API"}}
+  ]
+}
