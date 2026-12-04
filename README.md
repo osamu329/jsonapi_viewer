@@ -37,7 +37,7 @@ go build -o bin\jsonapi-viewer.exe .\cmd\jsonapi-viewer
 
 `viewer.example.yaml` を `viewer.yaml` にコピーして使います。共通 attributes のプロファイル、左端の縦タブのセクション（サブセクション可）、一覧に出す項目を指定できます。
 
-フィールドの表示名（日本語名など）は別ファイルに書き、`viewer.yaml` の `labels` か `-labels` フラグで指定します。書式は `labels.example.yaml` を参照してください。type ごとの指定が `common` より優先され、attributes と relationships の両方に適用されます。
+フィールドの表示名（日本語名など）は別ファイルに書き、`viewer.yaml` の `labels` か `-labels` フラグで指定します。書式は `labels.example.yaml` を参照してください。attributes と relationships は分けて書き、type ごとの指定が `common` より優先されます。未知のキー（綴り間違いなど）があると起動時にエラーになります。
 
 ## 画面
 
