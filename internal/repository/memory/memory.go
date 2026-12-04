@@ -18,7 +18,7 @@ type Repo struct {
 	byType    map[string][]key
 }
 
-var _ repository.Repository = (*Repo)(nil)
+var _ repository.Store = (*Repo)(nil)
 
 func New() *Repo {
 	return &Repo{resources: map[key]jsonapi.Resource{}, byType: map[string][]key{}}
