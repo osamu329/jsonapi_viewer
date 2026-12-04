@@ -4,6 +4,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/goccy/go-yaml"
 )
@@ -14,6 +15,9 @@ type Config struct {
 	Profiles map[string]Profile `yaml:"profiles" json:"-"`
 	Sidebar  Sidebar            `yaml:"sidebar" json:"sidebar"`
 	Types    map[string]TypeDef `yaml:"types" json:"types"`
+	// LabelsFile はフィールドの表示名を書いたファイル。相対パスは設定ファイルの場所から解決する。
+	LabelsFile string  `yaml:"labels" json:"-"`
+	Labels     *Labels `yaml:"-" json:"labels,omitempty"`
 }
 
 type Profile struct {
@@ -80,6 +84,9 @@ func Load(path string) (*Config, error) {
 	}
 	if c.Types == nil {
 		c.Types = Default().Types
+	}
+	if c.LabelsFile != "" && !filepath.IsAbs(c.LabelsFile) {
+		c.LabelsFile = filepath.Join(filepath.Dir(path), c.LabelsFile)
 	}
 	return c, nil
 }

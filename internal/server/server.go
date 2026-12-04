@@ -79,6 +79,7 @@ func (s *Server) config(w http.ResponseWriter, r *http.Request) {
 		"commonAttributes": p.CommonAttributes,
 		"sections":         sections,
 		"types":            s.cfg.Types,
+		"labels":           s.cfg.Labels,
 	})
 }
 

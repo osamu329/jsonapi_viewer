@@ -94,3 +94,4 @@ pre.json { margin: 0; font-size: 12px; white-space: pre-wrap; }
 .drawer .group h4 + button { margin-top: 0; }
 .list .title-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .list .id { color: var(--muted); font-size: 11px; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
+.field-name .key { margin-left: 6px; font-size: 10px; color: #a0a0aa; font-weight: 400; font-family: ui-monospace, Consolas, monospace; }

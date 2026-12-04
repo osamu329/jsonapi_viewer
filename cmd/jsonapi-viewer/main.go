@@ -23,6 +23,7 @@ import (
 
 func main() {
 	cfgPath := flag.String("config", "viewer.yaml", "設定ファイル（無ければ既定値）")
+	labels := flag.String("labels", "", "フィールドの表示名ファイル（設定ファイルの labels を上書き）")
 	profile := flag.String("profile", "", "使うプロファイル（設定ファイルの profile を上書き）")
 	addr := flag.String("addr", "127.0.0.1:8080", "待ち受けアドレス")
 	flag.Usage = func() {
@@ -45,6 +46,17 @@ func main() {
 	}
 	if _, err := cfg.ActiveProfile(); err != nil {
 		log.Fatal(err)
+	}
+	if *labels != "" {
+		cfg.LabelsFile = *labels
+	}
+	if cfg.LabelsFile != "" {
+		l, err := config.LoadLabels(cfg.LabelsFile)
+		if err != nil {
+			log.Fatal(err)
+		}
+		cfg.Labels = l
+		log.Printf("labels: %s", cfg.LabelsFile)
 	}
 
 	patterns := flag.Args()

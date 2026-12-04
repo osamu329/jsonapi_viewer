@@ -31,6 +31,17 @@ export type Config = {
   commonAttributes: CommonAttribute[] | null
   sections: Section[] | null
   types: Record<string, TypeDef> | null
+  labels?: Labels | null
+}
+export type Labels = {
+  common: Record<string, string> | null
+  types: Record<string, Record<string, string> | null> | null
+}
+
+// フィールド名の表示名。type ごとの指定 → common の順で探し、無ければ undefined。
+export function labelOf(config: Config | null, type: string, key: string): string | undefined {
+  const l = config?.labels
+  return l?.types?.[type]?.[key] ?? l?.common?.[key] ?? undefined
 }
 export type TypeCount = { type: string; count: number }
 export type LoadResult = { files: string[]; resources: number; warnings: string[] }

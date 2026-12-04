@@ -6,7 +6,7 @@
 ## 使い方
 
 ```sh
-jsonapi-viewer [-config viewer.yaml] [-profile camel] [-addr 127.0.0.1:8080] './dir/prefix-*.json' ...
+jsonapi-viewer [-config viewer.yaml] [-labels labels.yaml] [-profile camel] [-addr 127.0.0.1:8080] './dir/prefix-*.json' ...
 ```
 
 - パターンは Go の `filepath.Glob` 形式です（`**` は使えません）。シェルに展開させないよう、引数はクォートしてください。
@@ -35,7 +35,9 @@ go build -o bin\jsonapi-viewer.exe .\cmd\jsonapi-viewer
 
 ## 設定ファイル
 
-`viewer.example.yaml` を `viewer.yaml` にコピーして使います。共通 attributes のプロファイル、左端の縦タブのセクション、一覧に出す項目を指定できます。
+`viewer.example.yaml` を `viewer.yaml` にコピーして使います。共通 attributes のプロファイル、左端の縦タブのセクション（サブセクション可）、一覧に出す項目を指定できます。
+
+フィールドの表示名（日本語名など）は別ファイルに書き、`viewer.yaml` の `labels` か `-labels` フラグで指定します。書式は `labels.example.yaml` を参照してください。type ごとの指定が `common` より優先され、attributes と relationships の両方に適用されます。
 
 ## 画面
 

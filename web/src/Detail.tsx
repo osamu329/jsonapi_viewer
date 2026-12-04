@@ -1,7 +1,7 @@
 // リソースの詳細（attributes と relationships）。メインと参照先の両方で使う。
 import type { MouseEvent } from 'react'
 import type { Ref, Relationship, Resource } from './api'
-import { refKey, sameRef, titleOf, typeDef, useData, useResource } from './api'
+import { labelOf, refKey, sameRef, titleOf, typeDef, useData, useResource } from './api'
 import { useView } from './store'
 import { CommonValue, Value } from './Value'
 
@@ -37,7 +37,7 @@ function ResourceView({ r, selected, onSelectRef }: { r: Resource } & Omit<Props
         <div className="common">
           {common.map((c) => (
             <span key={c.key}>
-              <span className="label">{c.label ?? c.key}</span>
+              <span className="label">{c.label ?? labelOf(config, r.type, c.key) ?? c.key}</span>
               <CommonValue def={c} value={r.attributes?.[c.key]} />
             </span>
           ))}
@@ -49,7 +49,7 @@ function ResourceView({ r, selected, onSelectRef }: { r: Resource } & Omit<Props
           <tbody>
             {attrs.map(([k, v]) => (
               <tr key={k}>
-                <th>{k}</th>
+                <th><FieldName type={r.type} name={k} /></th>
                 <td><Value value={v} /></td>
               </tr>
             ))}
@@ -85,7 +85,7 @@ function RelationshipView({ owner, name, rel, selected, onSelectRef }: { owner: 
     <div className={'rel' + (collapsed ? ' collapsed' : '')}>
       <button className="rel-head" onClick={() => toggle(`${owner}.${name}`)}>
         <span className="caret">{collapsed ? '▸' : '▾'}</span>
-        <span className="rel-name">{name}</span>
+        <span className="rel-name"><FieldName type={owner} name={name} /></span>
         <span className="type">{typeLabel}</span>
         <span className="count">{note}</span>
       </button>
@@ -96,7 +96,7 @@ function RelationshipView({ owner, name, rel, selected, onSelectRef }: { owner: 
               <th>type</th>
               <th>id</th>
               <th>名前</th>
-              {summary.map((k) => <th key={k}>{k}</th>)}
+              {summary.map((k) => <th key={k}><FieldName type={refs[0].type} name={k} /></th>)}
             </tr>
           </thead>
           <tbody>
@@ -136,4 +136,17 @@ export function RefTitle({ target }: { target: Ref }) {
       </span>
     )
   return <span>{titleOf(config, lookup.resource)}</span>
+}
+
+// 表示名があれば「表示名 + 元の名前（小さく）」、無ければ元の名前だけを出す。
+export function FieldName({ type, name }: { type: string; name: string }) {
+  const config = useData((s) => s.config)
+  const label = labelOf(config, type, name)
+  if (!label) return <>{name}</>
+  return (
+    <span className="field-name" title={name}>
+      {label}
+      <span className="key">{name}</span>
+    </span>
+  )
 }
