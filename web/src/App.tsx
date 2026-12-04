@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { Ref, Section } from './api'
-import { refKey, titleOf, typeDef, useData, useResource, useTypeList } from './api'
+import { allTypes, refKey, titleOf, typeDef, useData, useResource, useTypeList } from './api'
 import { Detail, RefTitle } from './Detail'
 import { current, useView } from './store'
 import { Value } from './Value'
@@ -62,15 +62,31 @@ function TypeDrawer() {
   const count = (t: string) => counts.find((c) => c.type === t)?.count ?? 0
 
   useEffect(() => {
-    if (!selectedType && sections[0]?.types[0]) setSelectedType(sections[0].types[0])
+    const first = sections[0] && allTypes(sections[0])[0]
+    if (!selectedType && first) setSelectedType(first)
   }, [selectedType, sections, setSelectedType])
+
+  const typeButtons = (types: string[]) =>
+    types.map((t) => (
+      <button
+        key={t}
+        className={t === selectedType ? 'selected' : undefined}
+        onClick={() => {
+          setSelectedType(t)
+          setOpenSection(null)
+        }}
+      >
+        <span>{t}</span>
+        <span className="count">{count(t)}</span>
+      </button>
+    ))
 
   return (
     <nav className="strip">
       {sections.map((sec, i) => (
         <button
           key={sec.title}
-          className={'vtab' + (openSection === i ? ' open' : '') + (selectedType && sec.types.includes(selectedType) ? ' current' : '')}
+          className={'vtab' + (openSection === i ? ' open' : '') + (selectedType && allTypes(sec).includes(selectedType) ? ' current' : '')}
           onClick={() => setOpenSection(openSection === i ? null : i)}
           title={sec.title}
         >
@@ -82,18 +98,12 @@ function TypeDrawer() {
           <div className="drawer-backdrop" onClick={() => setOpenSection(null)} />
           <div className="drawer">
             <h3>{sections[openSection].title}</h3>
-            {sections[openSection].types.map((t) => (
-              <button
-                key={t}
-                className={t === selectedType ? 'selected' : undefined}
-                onClick={() => {
-                  setSelectedType(t)
-                  setOpenSection(null)
-                }}
-              >
-                <span>{t}</span>
-                <span className="count">{count(t)}</span>
-              </button>
+            {typeButtons(sections[openSection].types ?? [])}
+            {(sections[openSection].groups ?? []).map((g) => (
+              <div key={g.title} className="group">
+                <h4>{g.title}</h4>
+                {typeButtons(g.types ?? [])}
+              </div>
             ))}
           </div>
         </>

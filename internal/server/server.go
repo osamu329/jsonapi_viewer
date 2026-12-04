@@ -60,7 +60,7 @@ func (s *Server) config(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.ShowUnlisted() {
 		listed := map[string]bool{}
 		for _, sec := range sections {
-			for _, t := range sec.Types {
+			for _, t := range sec.AllTypes() {
 				listed[t] = true
 			}
 		}

@@ -89,3 +89,6 @@ pre.json { margin: 0; font-size: 12px; white-space: pre-wrap; }
 .rel-many tbody tr:hover { background: #f5f5f8; }
 .rel-many tbody tr.selected { background: var(--accent-bg); }
 .source { margin-top: 24px; color: #a0a0aa; font-size: 11px; }
+.drawer .group { margin-top: 8px; }
+.drawer h4 { margin: 8px 8px 2px; font-size: 11px; font-weight: 600; color: var(--muted); border-top: 1px solid #f0f0f3; padding-top: 8px; }
+.drawer .group h4 + button { margin-top: 0; }

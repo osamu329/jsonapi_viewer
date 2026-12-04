@@ -17,9 +17,14 @@ profiles:
       - { key: updated_at, label: 更新日時, type: datetime }
 
 # 左端の縦タブ。short は縦タブに出す短い名前。
+# types に直接並べるほか、groups でサブセクションに分けられる（両方書くと types が先）。
 sidebar:
   sections:
-    - { title: マスタ, short: マスタ, types: [organizations, users] }
+    - title: マスタ
+      short: マスタ
+      groups:
+        - { title: 組織, types: [organizations] }
+        - { title: 人, types: [users] }
     - { title: コンテンツ, short: 記事, types: [articles] }
   show_unlisted: true   # どのセクションにもない type を「その他」にまとめる
 

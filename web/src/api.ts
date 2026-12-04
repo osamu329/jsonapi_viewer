@@ -21,7 +21,10 @@ export type Resource = {
 }
 
 export type CommonAttribute = { key: string; label?: string; type?: string }
-export type Section = { title: string; short?: string; types: string[] }
+export type Group = { title: string; types: string[] | null }
+export type Section = { title: string; short?: string; types: string[] | null; groups?: Group[] }
+
+export const allTypes = (s: Section) => [...(s.types ?? []), ...(s.groups ?? []).flatMap((g) => g.types ?? [])]
 export type TypeDef = { title?: string; summary?: string[] }
 export type Config = {
   profile: string

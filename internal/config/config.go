@@ -31,10 +31,27 @@ type Sidebar struct {
 	ShowUnlisted *bool     `yaml:"show_unlisted" json:"-"`
 }
 
+// Section は縦タブ1つ分。types に直接並べるほか、groups でサブセクションに分けられる。
 type Section struct {
+	Title  string   `yaml:"title" json:"title"`
+	Short  string   `yaml:"short" json:"short,omitempty"`
+	Types  []string `yaml:"types" json:"types"`
+	Groups []Group  `yaml:"groups" json:"groups,omitempty"`
+}
+
+// Group はセクション内のサブセクション。
+type Group struct {
 	Title string   `yaml:"title" json:"title"`
-	Short string   `yaml:"short" json:"short,omitempty"`
 	Types []string `yaml:"types" json:"types"`
+}
+
+// AllTypes はセクションに含まれる type を、types、groups の順で返す。
+func (s Section) AllTypes() []string {
+	out := append([]string{}, s.Types...)
+	for _, g := range s.Groups {
+		out = append(out, g.Types...)
+	}
+	return out
 }
 
 type TypeDef struct {
