@@ -76,6 +76,7 @@ func (s *Server) config(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, map[string]any{
 		"profile":          s.cfg.Profile,
+		"timezone":         s.cfg.TimeZone,
 		"commonAttributes": p.CommonAttributes,
 		"sections":         sections,
 		"types":            s.cfg.Types,

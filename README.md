@@ -6,7 +6,7 @@
 ## 使い方
 
 ```sh
-jsonapi-viewer [-config viewer.yaml] [-labels labels.yaml] [-profile camel] [-addr 127.0.0.1:8080] './dir/prefix-*.json' ...
+jsonapi-viewer [-config viewer.yaml] [-labels labels.yaml] [-tz Asia/Tokyo] [-profile camel] [-addr 127.0.0.1:8080] './dir/prefix-*.json' ...
 ```
 
 - パターンは Go の `filepath.Glob` 形式です（`**` は使えません）。シェルに展開させないよう、引数はクォートしてください。

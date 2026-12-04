@@ -4,6 +4,9 @@
 files:
   - ./testdata/sample/sample-*.json
 
+# 日時の表示タイムゾーン（IANA 名）。省略するとブラウザのタイムゾーン。-tz フラグで上書きできる。
+timezone: Asia/Tokyo
+
 # フィールドの表示名（日本語名など）を書いたファイル。このファイルからの相対パス。
 labels: labels.example.yaml
 

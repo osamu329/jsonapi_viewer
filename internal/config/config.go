@@ -5,13 +5,17 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
+	_ "time/tzdata" // Windows など tz データベースが無い環境でもタイムゾーン名を検証できるようにする
 
 	"github.com/goccy/go-yaml"
 )
 
 type Config struct {
-	Files    []string           `yaml:"files" json:"-"`
-	Profile  string             `yaml:"profile" json:"profile"`
+	Files   []string `yaml:"files" json:"-"`
+	Profile string   `yaml:"profile" json:"profile"`
+	// TimeZone は日時の表示に使うタイムゾーン（IANA 名。例: Asia/Tokyo, UTC）。空ならブラウザのタイムゾーン。
+	TimeZone string             `yaml:"timezone" json:"timezone,omitempty"`
 	Profiles map[string]Profile `yaml:"profiles" json:"-"`
 	Sidebar  Sidebar            `yaml:"sidebar" json:"sidebar"`
 	Types    map[string]TypeDef `yaml:"types" json:"types"`
@@ -100,6 +104,19 @@ func (c *Config) ActiveProfile() (Profile, error) {
 		return Profile{}, fmt.Errorf("profile %q is not defined", c.Profile)
 	}
 	return p, nil
+}
+
+// Validate は設定の値を検証する。
+func (c *Config) Validate() error {
+	if _, err := c.ActiveProfile(); err != nil {
+		return err
+	}
+	if c.TimeZone != "" {
+		if _, err := time.LoadLocation(c.TimeZone); err != nil {
+			return fmt.Errorf("timezone %q: %w", c.TimeZone, err)
+		}
+	}
+	return nil
 }
 
 func (c *Config) ShowUnlisted() bool {

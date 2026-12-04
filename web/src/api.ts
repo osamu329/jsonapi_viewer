@@ -28,6 +28,7 @@ export const allTypes = (s: Section) => [...(s.types ?? []), ...(s.groups ?? [])
 export type TypeDef = { title?: string; summary?: string[] }
 export type Config = {
   profile: string
+  timezone?: string
   commonAttributes: CommonAttribute[] | null
   sections: Section[] | null
   types: Record<string, TypeDef> | null

@@ -24,6 +24,7 @@ import (
 func main() {
 	cfgPath := flag.String("config", "viewer.yaml", "設定ファイル（無ければ既定値）")
 	labels := flag.String("labels", "", "フィールドの表示名ファイル（設定ファイルの labels を上書き）")
+	tz := flag.String("tz", "", "日時の表示タイムゾーン（設定ファイルの timezone を上書き。例: Asia/Tokyo）")
 	profile := flag.String("profile", "", "使うプロファイル（設定ファイルの profile を上書き）")
 	addr := flag.String("addr", "127.0.0.1:8080", "待ち受けアドレス")
 	flag.Usage = func() {
@@ -44,7 +45,10 @@ func main() {
 	if *profile != "" {
 		cfg.Profile = *profile
 	}
-	if _, err := cfg.ActiveProfile(); err != nil {
+	if *tz != "" {
+		cfg.TimeZone = *tz
+	}
+	if err := cfg.Validate(); err != nil {
 		log.Fatal(err)
 	}
 	if *labels != "" {
