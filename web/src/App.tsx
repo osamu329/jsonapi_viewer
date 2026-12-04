@@ -131,6 +131,69 @@ function TypeDrawer() {
   )
 }
 
+type Haystack = { all: string; id: string; name: string; nameRaw: string }
+
+// 絞り込みの書式。name:xxx は名前（一覧のタイトル）の部分一致、name:/re/ は名前の正規表現、
+// id:123 は id の先頭一致、接頭辞が無ければ id と attributes 全体の部分一致。大文字小文字は区別しない。
+// 空なら match は null（絞り込まない）。正規表現が不正なら error を返し、絞り込まない。
+type Matcher = { match: ((h: Haystack) => boolean) | null; error?: string }
+
+function matcher(filter: string): Matcher {
+  const m = filter.trim().match(/^(name|id):\s*(.*)$/i)
+  const key = m ? m[1].toLowerCase() : null
+  const raw = (m ? m[2] : filter).trim()
+  if (!raw) return { match: null }
+  if (key === 'name' && raw.startsWith('/')) {
+    // 閉じの / は省略できる（入力途中でも絞り込めるように）。
+    const body = raw.length > 1 && raw.endsWith('/') ? raw.slice(1, -1) : raw.slice(1)
+    if (!body) return { match: null }
+    try {
+      const re = new RegExp(body, 'i')
+      return { match: (h) => re.test(h.nameRaw) }
+    } catch (e) {
+      return { match: null, error: e instanceof Error ? e.message : String(e) }
+    }
+  }
+  const q = raw.toLowerCase()
+  if (key === 'name') return { match: (h) => h.name.includes(q) }
+  if (key === 'id') return { match: (h) => h.id.startsWith(q) }
+  return { match: (h) => h.all.includes(q) }
+}
+
+// 絞り込みの書式の説明。例をクリックすると入力欄に入る。
+const FILTER_HELP: { syntax: string; desc: string; example: string }[] = [
+  { syntax: 'xxx', desc: 'id と attributes 全体の部分一致', example: 'テスト 15' },
+  { syntax: 'name:xxx', desc: '名前（一覧のタイトル）の部分一致', example: 'name:bulk19' },
+  { syntax: 'name:/re/', desc: '名前の正規表現。閉じの / は省略できる', example: 'name:/^bulk1\\d$/' },
+  { syntax: 'id:123', desc: 'id の先頭一致', example: 'id:12' },
+]
+
+function FilterHelp({ onPick, onClose }: { onPick: (q: string) => void; onClose: () => void }) {
+  return (
+    <div className="filter-help" role="tooltip">
+      <div className="filter-help-body">
+        <div className="filter-help-head">
+          <strong>絞り込みの書式</strong>
+          <button onClick={onClose} aria-label="閉じる">×</button>
+        </div>
+        <dl>
+          {FILTER_HELP.map((h) => (
+            <div key={h.syntax}>
+              <dt><code>{h.syntax}</code></dt>
+              <dd>
+                {h.desc}
+                <br />
+                例：<button className="example" onClick={() => onPick(h.example)}><code>{h.example}</code></button>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p>大文字と小文字は区別しません。</p>
+      </div>
+    </div>
+  )
+}
+
 function ResourceList() {
   const config = useData((s) => s.config)
   const meta = useData((s) => s.meta)
@@ -140,18 +203,28 @@ function ResourceList() {
   const list = useTypeList(type)
   const [filter, setFilter] = useState('')
   const [showMeta, setShowMeta] = useState(false)
+  const [pinHelp, setPinHelp] = useState(false)
+  const [hoverHelp, setHoverHelp] = useState(false)
   const summary = type ? typeDef(config, type).summary : []
 
   // 絞り込み用の文字列は一覧ごとに1回だけ作る。
   const haystack = useMemo(
-    () => (Array.isArray(list) ? list.map((r) => JSON.stringify([r.id, r.attributes]).toLowerCase()) : []),
-    [list],
+    () =>
+      Array.isArray(list)
+        ? list.map((r) => ({
+            all: JSON.stringify([r.id, r.attributes]).toLowerCase(),
+            id: r.id.toLowerCase(),
+            name: titleOf(config, r).toLowerCase(),
+            nameRaw: titleOf(config, r),
+          }))
+        : [],
+    [list, config],
   )
+  const { match, error: filterError } = useMemo(() => matcher(filter), [filter])
   const items = useMemo(() => {
     if (!Array.isArray(list)) return []
-    const q = filter.toLowerCase()
-    return q ? list.filter((_, i) => haystack[i].includes(q)) : list
-  }, [list, haystack, filter])
+    return match ? list.filter((_, i) => match(haystack[i])) : list
+  }, [list, haystack, match])
 
   // 仮想スクロール：見えている行（と前後数行）だけを描画する。行の高さは描画後に実測する。
   const scrollRef = useRef<HTMLUListElement>(null)
@@ -177,7 +250,42 @@ function ResourceList() {
         <h2>
           {type ?? 'Type を選択'} {Array.isArray(list) && <span className="count">{items.length}件</span>}
         </h2>
-        <input placeholder="絞り込み" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <div className="filter-row">
+          <input
+            placeholder="絞り込み（書式は ? を参照）"
+            title={filterError}
+            className={filterError ? 'invalid' : undefined}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+          {/* ホバー（とフォーカス）で開き、クリックで開いたまま固定する。パネルは一覧の上に重ねて出す。 */}
+          <div
+            className="help-wrap"
+            onMouseEnter={() => setHoverHelp(true)}
+            onMouseLeave={() => setHoverHelp(false)}
+            onFocus={() => setHoverHelp(true)}
+            onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHoverHelp(false)}
+          >
+            <button
+              className={'help-button' + (pinHelp ? ' active' : '')}
+              onClick={() => setPinHelp(!pinHelp)}
+              aria-expanded={pinHelp || hoverHelp}
+              aria-label="絞り込みの書式"
+            >
+              ?
+            </button>
+            {(pinHelp || hoverHelp) && (
+              <FilterHelp
+                onPick={setFilter}
+                onClose={() => {
+                  setPinHelp(false)
+                  setHoverHelp(false)
+                }}
+              />
+            )}
+          </div>
+        </div>
+        {filterError && <div className="filter-error">正規表現が不正です（{filterError}）</div>}
       </header>
       <ul ref={scrollRef}>
         <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
