@@ -118,7 +118,10 @@ pre.json { margin: 0; font-size: 12px; white-space: pre-wrap; }
 .drawer .group { margin-top: 8px; }
 .drawer h4 { margin: 8px 8px 2px; font-size: 11px; font-weight: 600; color: var(--muted); border-top: 1px solid #f0f0f3; padding-top: 8px; }
 .drawer .group h4 + button { margin-top: 0; }
-.list .title-row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.list .title-row { display: flex; gap: 8px; align-items: baseline; }
+.list .title-row .title { flex: 1; min-width: 0; }
+.list .open-external { display: inline-flex; align-items: center; color: var(--muted); padding: 2px; border-radius: 3px; }
+.list .open-external:hover { color: var(--accent); background: var(--accent-bg); }
 .list .id { color: var(--muted); font-size: 11px; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
 .field-name { display: inline-flex; flex-direction: column; line-height: 1.25; }
 .field-name .key { font-size: 10px; color: #a0a0aa; font-weight: 400; font-family: ui-monospace, Consolas, monospace; }
