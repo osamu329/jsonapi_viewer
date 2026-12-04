@@ -79,7 +79,7 @@ function RelationshipView({ owner, name, rel, selected, onSelectRef }: { owner: 
   const many = Array.isArray(data)
   const summary = refs.length > 0 ? typeDef(config, refs[0].type).summary : []
   const typeLabel = refs[0]?.type ?? ''
-  const note = data === undefined ? 'data なし' : data === null ? 'null' : many ? `${refs.length}件` : '1:1'
+  const note = data === undefined ? 'data なし' : data === null ? 'to-one · null' : many ? `to-many · ${refs.length}件` : 'to-one'
 
   return (
     <div className={'rel' + (collapsed ? ' collapsed' : '')}>
