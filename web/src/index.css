@@ -77,7 +77,19 @@ pre.json { margin: 0; font-size: 12px; white-space: pre-wrap; }
 
 /* タブとペイン */
 .workspace { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.tabbar { display: flex; align-items: stretch; gap: 2px; background: #ececf0; border-bottom: 1px solid var(--border); padding: 4px 4px 0; overflow-x: auto; }
+.tabbar { display: flex; align-items: stretch; gap: 2px; background: #ececf0; border-bottom: 1px solid var(--border); padding: 4px 4px 0; }
+/* タブの並びだけを横スクロールさせ、右端の「×▾」とそのメニューが切れないようにする。 */
+.tabbar .tabs { flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 2px; overflow-x: auto; }
+.close-tabs { position: relative; display: flex; align-items: center; padding: 0 2px 4px; }
+.close-tabs > button { border: 1px solid transparent; background: none; color: var(--muted); border-radius: 5px; padding: 3px 8px; font-size: 20px; line-height: 1; }
+.close-tabs > button:hover:not(:disabled), .close-tabs > button.active { border-color: var(--border); background: var(--panel); color: #1d1d22; }
+.close-tabs > button:disabled { opacity: .3; cursor: default; }
+.close-tabs .caret { font-size: 11px; margin-left: 3px; vertical-align: middle; }
+.close-tabs-menu { position: absolute; top: 100%; right: 0; z-index: 30; min-width: 200px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.16); padding: 4px; }
+.close-tabs-menu button { display: flex; justify-content: space-between; gap: 12px; width: 100%; border: 0; background: none; padding: 6px 8px; border-radius: 4px; text-align: left; }
+.close-tabs-menu button:hover { background: #f0f0f3; }
+.close-tabs-menu .type-name { font-weight: 600; }
+.close-tabs-menu .sep { height: 1px; background: var(--border); margin: 4px 0; }
 .tabbar > button { border: 0; background: none; padding: 0 6px; }
 .tabbar > button:disabled { opacity: .3; cursor: default; }
 .tab { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border-radius: 6px 6px 0 0; background: #dcdce2; cursor: pointer; max-width: 220px; white-space: nowrap; }
