@@ -2,6 +2,7 @@
 import type { MouseEvent } from 'react'
 import type { Ref, Relationship, Resource } from './api'
 import { refKey, sameRef, titleOf, typeDef, useData, useResource } from './api'
+import { useView } from './store'
 import { CommonValue, Value } from './Value'
 
 type Props = {
@@ -59,7 +60,7 @@ function ResourceView({ r, selected, onSelectRef }: { r: Resource } & Omit<Props
         <h3>Relationships</h3>
         {rels.length === 0 && <div className="empty">なし</div>}
         {rels.map(([name, rel]) => (
-          <RelationshipView key={name} name={name} rel={rel} selected={selected} onSelectRef={onSelectRef} />
+          <RelationshipView key={name} owner={r.type} name={name} rel={rel} selected={selected} onSelectRef={onSelectRef} />
         ))}
       </section>
       <footer className="source">{r.source}</footer>
@@ -67,39 +68,28 @@ function ResourceView({ r, selected, onSelectRef }: { r: Resource } & Omit<Props
   )
 }
 
-function RelationshipView({ name, rel, selected, onSelectRef }: { name: string; rel: Relationship } & Omit<Props, 'target'>) {
-  const data = rel.data
-  if (data === undefined)
-    return (
-      <div className="rel-one">
-        <span className="rel-name">{name}</span> <span className="null">data なし</span>
-      </div>
-    )
-  if (data === null || !Array.isArray(data))
-    return (
-      <div className="rel-one">
-        <span className="rel-name">{name}</span>
-        {data === null ? (
-          <span className="null">null</span>
-        ) : (
-          <button className={sameRef(data, selected) ? 'ref selected' : 'ref'} onClick={(e) => onSelectRef(data, e)}>
-            <span className="type">{data.type}</span> <RefTitle target={data} />
-          </button>
-        )}
-      </div>
-    )
-  return <RelationshipTable name={name} refs={data} selected={selected} onSelectRef={onSelectRef} />
-}
-
-function RelationshipTable({ name, refs, selected, onSelectRef }: { name: string; refs: Ref[] } & Omit<Props, 'target'>) {
+// relationships は 1:1 と 1:N で同じ見出しと表の形にそろえ、見出しで折りたためる。
+// 折りたたみは「親の type + relationship 名」単位で覚える（users の articles を畳めば、どの user でも畳まれる）。
+function RelationshipView({ owner, name, rel, selected, onSelectRef }: { owner: string; name: string; rel: Relationship } & Omit<Props, 'target'>) {
   const config = useData((s) => s.config)
+  const collapsed = useView((s) => !!s.collapsed[`${owner}.${name}`])
+  const toggle = useView((s) => s.toggleCollapsed)
+  const data = rel.data
+  const refs = data === undefined || data === null ? [] : Array.isArray(data) ? data : [data]
+  const many = Array.isArray(data)
   const summary = refs.length > 0 ? typeDef(config, refs[0].type).summary : []
+  const typeLabel = refs[0]?.type ?? ''
+  const note = data === undefined ? 'data なし' : data === null ? 'null' : many ? `${refs.length}件` : '1:1'
+
   return (
-    <div className="rel-many">
-      <div>
-        <span className="rel-name">{name}</span> <span className="count">{refs.length}件</span>
-      </div>
-      {refs.length > 0 && (
+    <div className={'rel' + (collapsed ? ' collapsed' : '')}>
+      <button className="rel-head" onClick={() => toggle(`${owner}.${name}`)}>
+        <span className="caret">{collapsed ? '▸' : '▾'}</span>
+        <span className="rel-name">{name}</span>
+        <span className="type">{typeLabel}</span>
+        <span className="count">{note}</span>
+      </button>
+      {!collapsed && refs.length > 0 && (
         <table>
           <thead>
             <tr>

@@ -77,17 +77,17 @@ pre.json { margin: 0; font-size: 12px; white-space: pre-wrap; }
 .attrs { border-collapse: collapse; width: 100%; }
 .attrs th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 12px 4px 0; vertical-align: top; width: 1%; white-space: nowrap; }
 .attrs td { padding: 4px 0; }
-.rel-name { font-weight: 600; margin-right: 8px; }
-.rel-one { padding: 4px 0; display: flex; align-items: center; }
-.ref { border: 1px solid transparent; background: none; color: var(--accent); padding: 2px 6px; border-radius: 4px; }
-.ref:hover, .ref.selected { background: var(--accent-bg); }
-.rel-many { margin: 8px 0 12px; }
-.rel-many table { border-collapse: collapse; width: 100%; margin-top: 4px; }
-.rel-many th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; border-bottom: 1px solid var(--border); padding: 4px 8px; }
-.rel-many td { padding: 4px 8px; border-bottom: 1px solid #f0f0f3; }
-.rel-many tbody tr { cursor: pointer; }
-.rel-many tbody tr:hover { background: #f5f5f8; }
-.rel-many tbody tr.selected { background: var(--accent-bg); }
+.rel { margin: 4px 0 10px; }
+.rel-head { display: flex; align-items: baseline; gap: 8px; width: 100%; border: 0; background: none; padding: 4px 0; text-align: left; }
+.rel-head:hover .rel-name { color: var(--accent); }
+.rel-head .caret { width: 10px; color: var(--muted); font-size: 11px; }
+.rel-name { font-weight: 600; }
+.rel table { border-collapse: collapse; width: 100%; margin-top: 2px; }
+.rel th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; border-bottom: 1px solid var(--border); padding: 4px 8px; }
+.rel td { padding: 4px 8px; border-bottom: 1px solid #f0f0f3; }
+.rel tbody tr { cursor: pointer; }
+.rel tbody tr:hover { background: #f5f5f8; }
+.rel tbody tr.selected { background: var(--accent-bg); }
 .source { margin-top: 24px; color: #a0a0aa; font-size: 11px; }
 .drawer .group { margin-top: 8px; }
 .drawer h4 { margin: 8px 8px 2px; font-size: 11px; font-weight: 600; color: var(--muted); border-top: 1px solid #f0f0f3; padding-top: 8px; }

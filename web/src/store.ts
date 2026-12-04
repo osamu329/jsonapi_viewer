@@ -14,6 +14,8 @@ type ViewState = {
   tabs: Tab[]
   activeId: string | null
   selectedType: string | null
+  collapsed: Record<string, boolean> // 折りたたんだ relationship（"親type.relationship名"）
+  toggleCollapsed: (key: string) => void
   setSelectedType: (type: string) => void
   open: (ref: Ref, newTab?: boolean) => void
   activate: (id: string) => void
@@ -49,6 +51,8 @@ export const useView = create<ViewState>()(
         tabs: [],
         activeId: null,
         selectedType: null,
+        collapsed: {},
+        toggleCollapsed: (key) => set((s) => ({ collapsed: { ...s.collapsed, [key]: !s.collapsed[key] } })),
         setSelectedType: (type) => set({ selectedType: type }),
         open: (ref, newTab = false) => {
           const s = get()
